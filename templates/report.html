@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nmap+ | Report – {{ scan.target }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="brand-icon">◈</span>
+    <span class="brand-name">NMAP<span class="brand-plus">+</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link">⬡ Dashboard</a>
+    <a href="/history" class="nav-link">⬡ History</a>
+  </div>
+  <div class="nav-status">
+    <span class="status-dot"></span><span>READY</span>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- Report Header -->
+  <section class="hero" style="margin-bottom:1rem">
+    <div class="hero-label">SECURITY REPORT</div>
+    <h1 class="hero-title" style="font-size:2.2rem">
+      <span class="hero-accent">{{ scan.target }}</span>
+    </h1>
+    <p class="hero-sub">
+      Scan profile: <strong>{{ scan.scan_type | upper }}</strong> &nbsp;·&nbsp;
+      {{ scan.timestamp[:16].replace('T',' ') }} UTC &nbsp;·&nbsp;
+      ID: <code style="font-size:.8rem;opacity:.6">{{ scan.id[:12] }}</code>
+    </p>
+  </section>
+
+  <!-- Export Buttons -->
+  <div class="action-row" style="display:flex;margin-bottom:1.5rem">
+    <a href="/api/report/{{ scan.id }}/html" class="scan-btn" style="max-width:220px;font-size:.85rem">
+      EXPORT HTML ↓
+    </a>
+    <a href="/api/report/{{ scan.id }}/pdf" class="scan-btn" style="max-width:220px;font-size:.85rem;background:transparent;border-color:#64748b">
+      EXPORT PDF ↓
+    </a>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="panel-header">
+    <span class="panel-title">⬡ SUMMARY</span>
+    <span class="panel-line"></span>
+  </div>
+  <div class="summary-cards" style="margin-bottom:2rem">
+    <div class="stat-card">
+      <div class="stat-value">{{ scan.summary.hosts_up }}</div>
+      <div class="stat-label">HOSTS UP</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ scan.summary.total_open_ports }}</div>
+      <div class="stat-label">OPEN PORTS</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ scan.summary.total_findings }}</div>
+      <div class="stat-label">FINDINGS</div>
+    </div>
+    <div class="stat-card stat-critical">
+      <div class="stat-value">{{ scan.summary.findings.Critical }}</div>
+      <div class="stat-label">CRITICAL</div>
+    </div>
+    <div class="stat-card stat-high">
+      <div class="stat-value">{{ scan.summary.findings.High }}</div>
+      <div class="stat-label">HIGH</div>
+    </div>
+    <div class="stat-card stat-medium">
+      <div class="stat-value">{{ scan.summary.findings.Medium }}</div>
+      <div class="stat-label">MEDIUM</div>
+    </div>
+    <div class="stat-card stat-low">
+      <div class="stat-value">{{ scan.summary.findings.Low }}</div>
+      <div class="stat-label">LOW</div>
+    </div>
+  </div>
+
+  <!-- Hosts Detail -->
+  <div class="panel-header">
+    <span class="panel-title">⬡ HOST DETAILS</span>
+    <span class="panel-line"></span>
+  </div>
+
+  {% for host in scan.hosts %}
+  <div class="host-block">
+    <div class="host-header">
+      <div class="host-ip">
+        {{ host.ip }}
+        {% if host.hostname %}<span class="host-hn">{{ host.hostname }}</span>{% endif %}
+      </div>
+      <div>
+        {% if host.os %}<span class="badge badge-info" style="margin-right:.5rem">{{ host.os[:40] }}</span>{% endif %}
+        <span class="risk-badge risk-{{ host.risk }}">{{ host.risk | upper }}</span>
+      </div>
+    </div>
+
+    {% if host.ports %}
+    <table class="ports-table">
+      <thead>
+        <tr>
+          <th>PORT</th><th>PROTO</th><th>SERVICE</th><th>VERSION</th><th>RISK</th><th>FINDINGS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for port in host.ports %}
+        <tr class="port-row risk-row-{{ port.risk }}">
+          <td class="td-port">{{ port.port }}</td>
+          <td>{{ port.protocol | upper }}</td>
+          <td>{{ port.service or '—' }}</td>
+          <td class="td-version">{{ port.banner or '—' }}</td>
+          <td><span class="risk-badge risk-{{ port.risk }}">{{ port.risk }}</span></td>
+          <td>
+            {% for f in port.findings %}
+            <div class="finding-row">
+              <span class="finding-id">{{ f.rule_id }}</span>
+              <span class="finding-issue">{{ f.issue }}</span>
+              <div class="finding-rec">↳ {{ f.recommendation }}</div>
+            </div>
+            {% endfor %}
+            {% if not port.findings %}<span style="opacity:.4">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:1rem;opacity:.5;font-family:'Share Tech Mono',monospace;font-size:.85rem">No open ports found.</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% if not scan.hosts %}
+  <div class="empty-state">
+    <div class="empty-icon">◌</div>
+    <div class="empty-text">No hosts were discovered.</div>
+  </div>
+  {% endif %}
+
+</main>
+
+<footer class="footer">
+  <span>Nmap+ · github.com/abdallahshaban0/nmap-plus · For authorized use only</span>
+</footer>
+</body>
+</html>

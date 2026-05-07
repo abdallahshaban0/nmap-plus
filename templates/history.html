@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nmap+ | Scan History</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="brand-icon">◈</span>
+    <span class="brand-name">NMAP<span class="brand-plus">+</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link">⬡ Dashboard</a>
+    <a href="/history" class="nav-link active">⬡ History</a>
+  </div>
+  <div class="nav-status">
+    <span class="status-dot"></span>
+    <span>READY</span>
+  </div>
+</nav>
+
+<main class="main">
+  <section class="hero" style="margin-bottom:1.5rem">
+    <div class="hero-label">ARCHIVE</div>
+    <h1 class="hero-title" style="font-size:2.5rem">SCAN <span class="hero-accent">HISTORY</span></h1>
+  </section>
+
+  <div class="panel-header">
+    <span class="panel-title">⬡ STORED SCANS</span>
+    <span class="panel-line"></span>
+  </div>
+
+  {% if scans %}
+  <div class="history-table-wrap">
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>TARGET</th>
+          <th>PROFILE</th>
+          <th>HOSTS</th>
+          <th>FINDINGS</th>
+          <th>RISK</th>
+          <th>TIMESTAMP</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for scan in scans %}
+        <tr class="history-row">
+          <td class="td-target">{{ scan.target }}</td>
+          <td><span class="badge badge-info">{{ scan.scan_type | upper }}</span></td>
+          <td>{{ scan.summary.hosts_up }}</td>
+          <td>{{ scan.summary.total_findings }}</td>
+          <td><span class="risk-badge risk-{{ scan.summary.findings.Critical > 0 and 'Critical' or scan.summary.findings.High > 0 and 'High' or scan.summary.findings.Medium > 0 and 'Medium' or 'Low' }}">
+            {% if scan.summary.findings.Critical > 0 %}CRITICAL
+            {% elif scan.summary.findings.High > 0 %}HIGH
+            {% elif scan.summary.findings.Medium > 0 %}MEDIUM
+            {% else %}LOW{% endif %}
+          </span></td>
+          <td class="td-time">{{ scan.timestamp[:16].replace('T',' ') }} UTC</td>
+          <td class="td-actions">
+            <a href="/report/{{ scan.id }}" class="btn-sm">VIEW</a>
+            <a href="/api/report/{{ scan.id }}/html" class="btn-sm btn-outline">EXPORT</a>
+            <button class="btn-sm btn-danger" onclick="deleteScan('{{ scan.id }}', this)">DEL</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">◌</div>
+    <div class="empty-text">No scans recorded yet.</div>
+    <a href="/" class="scan-btn" style="display:inline-flex;max-width:220px;margin-top:1.5rem">START FIRST SCAN ▶</a>
+  </div>
+  {% endif %}
+</main>
+
+<footer class="footer">
+  <span>Nmap+ · github.com/abdallahshaban0/nmap-plus · For authorized use only</span>
+</footer>
+
+<script>
+function deleteScan(id, btn) {
+  if (!confirm('Delete this scan record?')) return;
+  fetch(`/api/scan/${id}`, { method: 'DELETE' }).then(() => {
+    btn.closest('tr').remove();
+  });
+}
+</script>
+</body>
+</html>

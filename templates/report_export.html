@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nmap+ Report – {{ scan.target }}</title>
+<style>
+  :root {
+    --critical: #ef4444; --high: #f97316;
+    --medium: #eab308; --low: #3b82f6; --info: #6b7280;
+    --bg: #0a0e1a; --panel: #0f1629; --border: #1e2d4a;
+    --text: #c8d8f0; --accent: #00d4ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.6; padding: 2rem; }
+  h1 { color: var(--accent); font-size: 2rem; margin-bottom: .5rem; }
+  h2 { color: var(--accent); font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: .4rem; margin: 2rem 0 1rem; }
+  .meta { opacity: .6; margin-bottom: 2rem; font-size: .85rem; }
+  .cards { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.5rem; min-width: 120px; text-align: center; }
+  .card .val { font-size: 2rem; font-weight: bold; color: var(--accent); }
+  .card .lbl { font-size: .7rem; opacity: .6; text-transform: uppercase; letter-spacing: 1px; }
+  .card.crit .val { color: var(--critical); }
+  .card.high .val { color: var(--high); }
+  .card.med .val { color: var(--medium); }
+  .card.low .val { color: var(--low); }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+  th { background: var(--border); color: var(--accent); font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; padding: .6rem .8rem; text-align: left; }
+  td { padding: .6rem .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: rgba(0,212,255,.03); }
+  .badge { display: inline-block; padding: .2rem .6rem; border-radius: 3px; font-size: .7rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+  .r-Critical { background: rgba(239,68,68,.15); color: var(--critical); border: 1px solid var(--critical); }
+  .r-High { background: rgba(249,115,22,.15); color: var(--high); border: 1px solid var(--high); }
+  .r-Medium { background: rgba(234,179,8,.15); color: var(--medium); border: 1px solid var(--medium); }
+  .r-Low { background: rgba(59,130,246,.15); color: var(--low); border: 1px solid var(--low); }
+  .r-Info { background: rgba(107,114,128,.15); color: var(--info); border: 1px solid var(--info); }
+  .host-block { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 2rem; overflow: hidden; }
+  .host-hdr { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: rgba(0,212,255,.04); }
+  .host-ip { font-size: 1.2rem; color: var(--accent); font-weight: bold; }
+  .host-hn { font-size: .85rem; opacity: .6; margin-left: .8rem; }
+  .finding { margin-bottom: .5rem; }
+  .f-id { color: var(--accent); font-size: .7rem; margin-right: .5rem; }
+  .f-issue { font-size: .85rem; }
+  .f-rec { opacity: .6; font-size: .75rem; padding-left: 1rem; margin-top: .2rem; }
+  .footer { margin-top: 3rem; opacity: .3; font-size: .75rem; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>◈ NMAP+ SECURITY REPORT</h1>
+<div class="meta">
+  Target: <strong>{{ scan.target }}</strong> &nbsp;|&nbsp;
+  Profile: {{ scan.scan_type | upper }} &nbsp;|&nbsp;
+  {{ scan.timestamp[:16].replace('T',' ') }} UTC &nbsp;|&nbsp;
+  Generated: {{ now }}
+</div>
+
+<h2>EXECUTIVE SUMMARY</h2>
+<div class="cards">
+  <div class="card"><div class="val">{{ scan.summary.hosts_up }}</div><div class="lbl">Hosts Up</div></div>
+  <div class="card"><div class="val">{{ scan.summary.total_open_ports }}</div><div class="lbl">Open Ports</div></div>
+  <div class="card"><div class="val">{{ scan.summary.total_findings }}</div><div class="lbl">Findings</div></div>
+  <div class="card crit"><div class="val">{{ scan.summary.findings.Critical }}</div><div class="lbl">Critical</div></div>
+  <div class="card high"><div class="val">{{ scan.summary.findings.High }}</div><div class="lbl">High</div></div>
+  <div class="card med"><div class="val">{{ scan.summary.findings.Medium }}</div><div class="lbl">Medium</div></div>
+  <div class="card low"><div class="val">{{ scan.summary.findings.Low }}</div><div class="lbl">Low</div></div>
+</div>
+
+<h2>DETAILED FINDINGS</h2>
+
+{% for host in scan.hosts %}
+<div class="host-block">
+  <div class="host-hdr">
+    <div>
+      <span class="host-ip">{{ host.ip }}</span>
+      {% if host.hostname %}<span class="host-hn">{{ host.hostname }}</span>{% endif %}
+    </div>
+    <div>
+      {% if host.os %}<span style="opacity:.6;font-size:.8rem;margin-right:.8rem">{{ host.os[:50] }}</span>{% endif %}
+      <span class="badge r-{{ host.risk }}">{{ host.risk }}</span>
+    </div>
+  </div>
+
+  {% if host.ports %}
+  <table>
+    <thead>
+      <tr><th>Port</th><th>Proto</th><th>Service</th><th>Version</th><th>Risk</th><th>Findings</th></tr>
+    </thead>
+    <tbody>
+    {% for port in host.ports %}
+    <tr>
+      <td><strong>{{ port.port }}</strong></td>
+      <td>{{ port.protocol | upper }}</td>
+      <td>{{ port.service or '—' }}</td>
+      <td style="max-width:150px">{{ port.banner or '—' }}</td>
+      <td><span class="badge r-{{ port.risk }}">{{ port.risk }}</span></td>
+      <td>
+        {% for f in port.findings %}
+        <div class="finding">
+          <span class="f-id">{{ f.rule_id }}</span>
+          <span class="f-issue">{{ f.issue }}</span>
+          <div class="f-rec">↳ {{ f.recommendation }}</div>
+        </div>
+        {% endfor %}
+        {% if not port.findings %}—{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="padding:1rem;opacity:.4">No open ports discovered.</div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<div class="footer">
+  Nmap+ · github.com/abdallahshaban0/nmap-plus · Authorized use only
+</div>
+</body>
+</html>

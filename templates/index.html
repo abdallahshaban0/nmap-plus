@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nmap+ | Intelligent Reconnaissance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- GRID BACKGROUND -->
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="brand-icon">◈</span>
+    <span class="brand-name">NMAP<span class="brand-plus">+</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link active">⬡ Dashboard</a>
+    <a href="/history" class="nav-link">⬡ History</a>
+  </div>
+  <div class="nav-status">
+    <span class="status-dot" style="background:{% if nmap_available %}var(--green){% else %}var(--yellow){% endif %};box-shadow:0 0 8px {% if nmap_available %}var(--green){% else %}var(--yellow){% endif %}"></span>
+    <span>{% if nmap_available %}NMAP READY{% else %}DEMO MODE{% endif %}</span>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-label">NETWORK RECONNAISSANCE SYSTEM v2.0</div>
+    <h1 class="hero-title">INTELLIGENT<br><span class="hero-accent">THREAT MAPPING</span></h1>
+    <p class="hero-sub">Rule-based analysis engine · CVE correlation · Risk quantification</p>
+  </section>
+
+  <!-- DISCLAIMER BANNER -->
+  <div class="disclaimer-banner" id="disclaimer">
+    <span class="disc-icon">⚠</span>
+    <span>Authorized use only. Scanning systems without permission is illegal. By using Nmap+ you confirm authorization to test the target.</span>
+    <button class="disc-close" onclick="document.getElementById('disclaimer').style.display='none'">×</button>
+  </div>
+
+  <!-- DEMO MODE BANNER -->
+  {% if not nmap_available %}
+  <div class="demo-banner" id="demoBanner">
+    <span class="demo-icon">🔬</span>
+    <div class="demo-text">
+      <strong>DEMO MODE ACTIVE</strong> — Nmap is not installed on this machine.
+      Scans will run with simulated realistic data so you can explore the full interface.
+      <span class="demo-install">
+        Install Nmap:
+        <code>sudo apt install nmap</code> (Linux) ·
+        <code>brew install nmap</code> (macOS) ·
+        <a href="https://nmap.org/download.html" target="_blank">nmap.org</a> (Windows)
+      </span>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- SCAN PANEL -->
+  <div class="scan-panel">
+    <div class="panel-header">
+      <span class="panel-title">⬡ SCAN CONFIGURATION</span>
+      <span class="panel-line"></span>
+    </div>
+
+    <div class="scan-form">
+      <!-- Target -->
+      <div class="form-group">
+        <label class="form-label">TARGET</label>
+        <div class="input-wrap">
+          <span class="input-prefix">→</span>
+          <input type="text" id="targetInput" class="form-input" 
+                 placeholder="192.168.1.1  ·  example.com  ·  10.0.0.0/24"
+                 autocomplete="off" spellcheck="false">
+          <div class="input-glow"></div>
+        </div>
+      </div>
+
+      <!-- Scan type -->
+      <div class="form-group">
+        <label class="form-label">SCAN PROFILE</label>
+        <div class="profile-grid">
+          <label class="profile-card selected" data-value="basic">
+            <input type="radio" name="scanType" value="basic" checked hidden>
+            <span class="pc-icon">◉</span>
+            <span class="pc-name">BASIC</span>
+            <span class="pc-desc">Service detection</span>
+          </label>
+          <label class="profile-card" data-value="stealth">
+            <input type="radio" name="scanType" value="stealth" hidden>
+            <span class="pc-icon">◎</span>
+            <span class="pc-name">STEALTH</span>
+            <span class="pc-desc">SYN + services</span>
+          </label>
+          <label class="profile-card" data-value="full">
+            <input type="radio" name="scanType" value="full" hidden>
+            <span class="pc-icon">◈</span>
+            <span class="pc-name">FULL</span>
+            <span class="pc-desc">OS + aggressive</span>
+          </label>
+          <label class="profile-card" data-value="quick">
+            <input type="radio" name="scanType" value="quick" hidden>
+            <span class="pc-icon">◇</span>
+            <span class="pc-name">QUICK</span>
+            <span class="pc-desc">Top 100 ports</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="form-group">
+        <label class="form-label">OPTIONS</label>
+        <div class="options-row">
+          <label class="toggle-wrap">
+            <input type="checkbox" id="optSvcDet" checked>
+            <span class="toggle"></span>
+            <span>Service Detection</span>
+          </label>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="optOs">
+            <span class="toggle"></span>
+            <span>OS Detection</span>
+          </label>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="optAggr">
+            <span class="toggle"></span>
+            <span>Aggressive Mode</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button class="scan-btn" id="scanBtn" onclick="startScan()">
+        <span class="btn-text">INITIALIZE SCAN</span>
+        <span class="btn-icon">▶</span>
+        <div class="btn-glow"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-panel" id="progressPanel" style="display:none">
+    <div class="panel-header">
+      <span class="panel-title">⬡ SCAN PROGRESS</span>
+      <span class="panel-line"></span>
+    </div>
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="t-dot red"></span><span class="t-dot yellow"></span><span class="t-dot green"></span>
+        <span class="t-title">nmap+ terminal</span>
+      </div>
+      <div class="terminal-body" id="terminalLog"></div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-status" id="progressStatus">Initializing…</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultsSection" style="display:none">
+
+    <!-- Summary cards -->
+    <div class="panel-header" style="margin-top:2rem">
+      <span class="panel-title">⬡ SCAN RESULTS</span>
+      <span class="panel-line"></span>
+    </div>
+
+    <div class="summary-cards" id="summaryCards"></div>
+
+    <!-- Risk gauge -->
+    <div class="risk-gauge-wrap" id="riskGaugeWrap" style="display:none">
+      <div class="gauge-label">OVERALL RISK SCORE</div>
+      <div class="gauge-bar">
+        <div class="gauge-fill" id="gaugeFill"></div>
+      </div>
+      <div class="gauge-value" id="gaugeValue">—</div>
+    </div>
+
+    <!-- Hosts -->
+    <div id="hostsContainer"></div>
+
+    <!-- Action buttons -->
+    <div class="action-row" id="actionRow" style="display:none"></div>
+
+  </div>
+
+</main>
+
+<footer class="footer">
+  <span>Nmap+ · github.com/abdallahshaban0/nmap-plus · For authorized use only</span>
+</footer>
+
+<script>
+  const NMAP_AVAILABLE = {{ nmap_available | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
